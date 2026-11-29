@@ -284,7 +284,7 @@ export default function AccountPopover() {
           </Box>
         ) : (
           <Box>
-            {MENU_OPTIONS1.map((option) => (
+            {MENU_OPTIONS.map((option) => (
               <MenuItem
                 key={option.label}
                 to={option.linkTo}
