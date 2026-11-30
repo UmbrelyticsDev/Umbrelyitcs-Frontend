@@ -392,7 +392,7 @@ export default function DashboardTeacher() {
                     <Typography variant="h4" sx={{ lineHeight: 1, mb: 0.5 }}>
                       +
                     </Typography>
-                    <Typography variant="body2">Add Class</Typography>
+                    <Typography variant="body2">Manage Class</Typography>
                   </Card>
                 </Grid>
               </Grid>

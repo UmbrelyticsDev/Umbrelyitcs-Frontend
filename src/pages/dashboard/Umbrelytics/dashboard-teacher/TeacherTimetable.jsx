@@ -197,6 +197,7 @@ export default function TeacherTimetable() {
   const suppressClickRef = useRef(false)
   const geomRef = useRef({ rangeStartMin: 0, rangeEndMin: 0 })
   const [drag, setDrag] = useState(null)
+  const [flashSlot, setFlashSlot] = useState(null)
 
   useEffect(() => {
     fetchData()
@@ -1123,7 +1124,7 @@ export default function TeacherTimetable() {
                 startIcon={<SchoolIcon />}
                 onClick={openAddClasses}
               >
-                Add Classes
+                Manage Classes
               </Button>
               {/* Add to Schedule temporarily hidden (kept for easy re-enable — flip false → true). */}
               {false && (
@@ -1316,7 +1317,11 @@ export default function TeacherTimetable() {
                           .map((slot) => (
                             <Box
                               key={`add-${day}-${slot.start}`}
-                              onClick={() => openAddEntryAt(day, slot.start)}
+                              onClick={() => {
+                                setFlashSlot(`${day}-${slot.start}`)
+                                openAddEntryAt(day, slot.start)
+                                setTimeout(() => setFlashSlot(null), 220)
+                              }}
                               sx={{
                                 position: 'absolute',
                                 left: 2,
@@ -1325,15 +1330,28 @@ export default function TeacherTimetable() {
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 color: 'grey.300',
+                                fontWeight: 700,
                                 borderRadius: 1,
                                 cursor: 'pointer',
                                 transition: 'all .15s',
+                                '@keyframes ttSlotPop': {
+                                  '0%': { transform: 'scale(0.96)' },
+                                  '60%': { transform: 'scale(1.03)' },
+                                  '100%': { transform: 'scale(1)' },
+                                },
                                 '&:hover': {
                                   bgcolor: 'grey.50',
                                   color: 'grey.500',
                                   border: '1px dashed',
                                   borderColor: 'grey.300',
                                 },
+                                '&:active': { transform: 'scale(0.96)' },
+                                ...(flashSlot === `${day}-${slot.start}` && {
+                                  animation: 'ttSlotPop .2s ease',
+                                  bgcolor: 'primary.main',
+                                  color: 'common.white',
+                                  borderColor: 'primary.main',
+                                }),
                               }}
                               style={{
                                 top: (slot.start - rangeStartMin) * PX_PER_MIN,

@@ -425,13 +425,13 @@ export default function AddClassesDialog({
           justifyContent="space-between"
           alignItems="center"
         >
-          {editingClass ? 'Edit Class' : 'Add Classes'}
+          {editingClass ? 'Edit Class' : 'Manage Classes'}
           <IconButton onClick={onClose}>
             <CloseIcon />
           </IconButton>
         </Stack>
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column' }}>
         {editingClass ? (
           editFormContent
         ) : (
@@ -822,8 +822,7 @@ export default function AddClassesDialog({
             </Box>
 
             {showExisting && (
-              <>
-                <Divider sx={{ mb: 2 }} />
+              <Box sx={{ order: -1, mb: 2 }}>
                 <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
                   Your Classes
                 </Typography>
@@ -889,7 +888,8 @@ export default function AddClassesDialog({
                     ))}
                   </Stack>
                 )}
-              </>
+                <Divider sx={{ mt: 2 }} />
+              </Box>
             )}
           </>
         )}

@@ -13,6 +13,7 @@ import { PATH_AUTH } from '../../routes/paths'
 import Page from '../../components/Page'
 import { MHidden } from '../../components/@material-extend'
 import RegisterIndependentForm from '../../components/authentication/register/RegisterIndependentForm'
+import GoogleSignInButton from '../../components/authentication/GoogleSignInButton'
 
 const RootStyle = styled(Page)(({ theme }) => ({
   [theme.breakpoints.up('md')]: { display: 'flex' },
@@ -83,6 +84,7 @@ export default function RegisterIndependent() {
                   </Typography>
                 </Box>
                 <RegisterIndependentForm onRegistered={setSubmittedEmail} />
+                <GoogleSignInButton />
                 <Typography variant="body2" align="center" sx={{ mt: 3 }}>
                   Already have an account?{' '}
                   <Link

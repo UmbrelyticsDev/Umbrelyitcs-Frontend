@@ -21,9 +21,10 @@ import useAuth from '../../hooks/useAuth'
 import AuthLayout from '../../layouts/AuthLayout'
 // components
 import Page from '../../components/Page'
-import { MHidden } from '../../components/@material-extend'
 import { LoginForm } from '../../components/authentication/login'
 import AuthFirebaseSocials from '../../components/authentication/AuthFirebaseSocial'
+import GoogleSignInButton from '../../components/authentication/GoogleSignInButton'
+import umbrelyticsLogo from '../../components/Logo/1android-chrome-512x512.png'
 
 // ----------------------------------------------------------------------
 
@@ -31,15 +32,6 @@ const RootStyle = styled(Page)(({ theme }) => ({
   [theme.breakpoints.up('md')]: {
     display: 'flex',
   },
-}))
-
-const SectionStyle = styled(Card)(({ theme }) => ({
-  width: '100%',
-  maxWidth: 464,
-  display: 'flex',
-  flexDirection: 'column',
-  justifyContent: 'center',
-  margin: theme.spacing(2, 0, 2, 2),
 }))
 
 const ContentStyle = styled('div')(({ theme }) => ({
@@ -74,17 +66,14 @@ export default function Login() {
         </Link>
       </AuthLayout> */}
 
-      <MHidden width="mdDown">
-        <SectionStyle>
-          <Typography variant="h3" sx={{ px: 5, mt: 10, mb: 5 }}>
-            Hi, Welcome To Umbrelytics
-          </Typography>
-          <img src="/static/illustrations/illustration_login.png" alt="login" />
-        </SectionStyle>
-      </MHidden>
-
       <Container maxWidth="sm">
         <ContentStyle>
+          <Box
+            component="img"
+            src={umbrelyticsLogo}
+            alt="Umbrelytics"
+            sx={{ height: 48, mb: 3, alignSelf: 'center' }}
+          />
           <Card variant="outlined" sx={{ p: 3, borderRadius: '15px' }}>
             <Stack
               direction="row"
@@ -125,17 +114,19 @@ export default function Login() {
               </Button>
             )}
 
+            <GoogleSignInButton />
+
             {
-              <Typography variant="body2" align="center" sx={{ mt: 3 }}>
-                Don’t have an account?&nbsp;
-                <Link
-                  variant="subtitle2"
-                  component={RouterLink}
-                  to={PATH_AUTH.register}
-                >
-                  Get started
-                </Link>
-              </Typography>
+              <Button
+                fullWidth
+                size="large"
+                variant="outlined"
+                component={RouterLink}
+                to={PATH_AUTH.register}
+                sx={{ mt: 2 }}
+              >
+                Create an account
+              </Button>
             }
           </Card>
         </ContentStyle>

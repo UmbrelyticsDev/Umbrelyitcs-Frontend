@@ -182,6 +182,42 @@ function AuthProvider({ children }) {
     window.location.href = landing
   }
 
+  const loginWithGoogle = async (credential) => {
+    const response = await axiosInstance.post('google-auth', { credential })
+    const { status, accessToken, user, message } = response.data
+
+    // No token => not logged in (e.g. new account pending approval).
+    if (!accessToken) {
+      return { status: status ?? 0, message }
+    }
+
+    localStorage.setItem('accessToken', accessToken)
+    localStorage.setItem('user_id', user.user_id)
+    localStorage.setItem('user_type', user.user_type)
+    localStorage.setItem('user', JSON.stringify(user))
+
+    setSession(accessToken)
+
+    dispatch({
+      type: 'LOGIN',
+      payload: { user },
+    })
+
+    const landing =
+      user.user_type === 1
+        ? PATH_DASHBOARD.general.app
+        : user.user_type === 2
+        ? PATH_DASHBOARD.general.dashboardSchool
+        : user.user_type === 3
+        ? PATH_DASHBOARD.general.dashboardHOD
+        : user.user_type === 4 || user.user_type === 5
+        ? PATH_DASHBOARD.general.dashboardTeacher
+        : PATH_DASHBOARD.root
+
+    window.location.href = landing
+    return { status: 1 }
+  }
+
   const register = async (email, password, firstName, lastName) => {
     const response = await axiosInstance.post('/api/account/register', {
       email,
@@ -243,6 +279,7 @@ function AuthProvider({ children }) {
         ...state,
         method: 'jwt',
         login,
+        loginWithGoogle,
         logout,
         register,
         registerIndependent,
