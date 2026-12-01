@@ -1,6 +1,6 @@
 import * as Yup from 'yup'
 import PropTypes from 'prop-types'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSnackbar } from 'notistack'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Form, FormikProvider, useFormik } from 'formik'
@@ -32,8 +32,7 @@ import { PATH_DASHBOARD } from '../../../routes/paths'
 //
 import Label from '../../Label'
 import { UploadAvatar } from '../../upload'
-import { JWT_SECRET, REST_API_END_POINT } from 'src/constants/Defaultvalues'
-import jwt from 'jsonwebtoken'
+import { REST_API_END_POINT } from 'src/constants/Defaultvalues'
 import axios from 'axios'
 import { passwordRules } from 'src/utils/passwordPolicy'
 // ----------------------------------------------------------------------
@@ -44,24 +43,8 @@ export default function PasswordResetForm({ setResetPass }) {
   const [showPassword, setShowPassword] = useState(false)
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false)
   const [searchParams] = useSearchParams()
-  const [userData, setUserData] = useState(null)
-
-  useEffect(() => {
-    const token = searchParams.get('token')
-    console.log('searchParamssearchParams', searchParams)
-    console.log('searchParamssearchParamstoken', token)
-    if (token) {
-      try {
-        const decoded = jwt.verify(token, JWT_SECRET)
-        console.log('Decoded Token:', decoded)
-        setUserData(decoded) // Store user data from token
-      } catch (err) {
-        console.error('Invalid or expired token:', err)
-      }
-    } else {
-      console.error('No token provided.')
-    }
-  }, [searchParams])
+  // The server checks the token; the browser only passes it back.
+  const token = searchParams.get('token')
 
   const NewUserSchema = Yup.object().shape({
     password: passwordRules(Yup.string()).required('New Password is required'),
@@ -77,7 +60,7 @@ export default function PasswordResetForm({ setResetPass }) {
       confirmPassword: '',
     },
     validationSchema: NewUserSchema,
-    onSubmit: async (values, { setSubmitting, resetForm, setErrors }) => {
+    onSubmit: async (values, { setSubmitting }) => {
       try {
         // await fakeRequest(500);
         // resetForm();
@@ -86,20 +69,25 @@ export default function PasswordResetForm({ setResetPass }) {
         // navigate('/');
         const result = await axios.post(`${REST_API_END_POINT}updatePassword`, {
           values,
-          userData,
+          token,
         })
         if (result.data.status === 1) {
           enqueueSnackbar('Reset password success', { variant: 'success' })
           navigate('/')
         } else {
-          enqueueSnackbar('Reset password failed', { variant: 'error' })
+          enqueueSnackbar(result.data.message || 'Reset password failed', {
+            variant: 'error',
+          })
         }
         if (result) {
         }
       } catch (error) {
         console.error(error)
+        enqueueSnackbar(
+          error.response?.data?.message || 'Reset password failed',
+          { variant: 'error' },
+        )
         setSubmitting(false)
-        setErrors(error)
       }
     },
   })

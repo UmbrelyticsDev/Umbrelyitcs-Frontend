@@ -22,7 +22,7 @@ import { CloseRounded, ContactMail, Edit, Email, FlightTakeoff, Person, Phone } 
 import { useLocation, useNavigate } from 'react-router';
 import { PATH_DASHBOARD } from 'src/routes/paths';
 import { REST_API_END_POINT } from 'src/constants/Defaultvalues';
-import axios from 'axios';
+import axios from 'src/utils/authAxios';
 import { useSnackbar } from 'notistack';
 
 //

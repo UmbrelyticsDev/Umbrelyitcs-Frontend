@@ -27,7 +27,7 @@ import Image from '../../../../../../../images/HOD1.png'
 import { PATH_DASHBOARD } from 'src/routes/paths';
 import { useNavigate } from 'react-router';
 import { storage } from 'src/firebase/Constant';
-import axios from 'axios';
+import axios from 'src/utils/authAxios';
 import { REST_API_END_POINT } from 'src/constants/Defaultvalues';
 
 // ----------------------------------------------------------------------
@@ -110,7 +110,7 @@ export default function AddHODForm({ setHod, schoolId, departmentId, tempEditId,
       formik.setValues({
         hodName: data.name || '',
         avatarUrl: data.image || null,
-        password: data.password || '',
+        password: '',
         email: data.email || '',
         phone: data.phoneNumber || '',
         subjects: assignedSubject.length  ? assignedSubject : [],
@@ -137,7 +137,8 @@ export default function AddHODForm({ setHod, schoolId, departmentId, tempEditId,
         const beforeAtSymbol = value.split('@')[0];
         return /[a-zA-Z]/.test(beforeAtSymbol);
       }),
-    password: Yup.string().required('Password is required'),
+    // When editing, a blank password keeps the current one.
+    password: hodEditId ? Yup.string() : Yup.string().required('Password is required'),
     phone: Yup.string().required('Phone Number is required').min(10, '10 Numbers Should Type').max(10, 'More Than 10 Numbers Is Not Allowed'),
     subjects: Yup.array().min(1, 'At least one Subject is required')
   });
@@ -146,7 +147,7 @@ export default function AddHODForm({ setHod, schoolId, departmentId, tempEditId,
     initialValues: {
       hodName: user_type === 1 ? data?.name || '' : user_type === 2 ? '' : user_type === 3 ? 'Marlon Cambell' : '',
       avatarUrl: user_type === 1 ? data?.image || null : user_type === 2 ? null : user_type === 3 ? Image : null,
-      password: user_type === 1 ? data?.password || '' : user_type === 2 ? '' : user_type === 3 ? 'marlon@123' : '',
+      password: '',
       email: user_type === 1 ? data?.email || '' : user_type === 2 ? '' : user_type === 3 ? 'marlon@gmail.com' : '',
       phone: user_type === 1 ? data?.phoneNumber || '' : user_type === 2 ? '' : user_type === 3 ? '9837482364' : '',
       subjects: user_type === 3 ? ['Mathematics'] : [],

@@ -36,7 +36,7 @@ import CopyClipboard from 'src/components/CopyClipboard'
 import { styled } from '@material-ui/styles'
 import Logo from '../../../../../../images/jamaica-high-school-logo.jpg'
 import Cover from '../../../../../../images/jamaica-high-school-cover.jpg'
-import axios from 'axios'
+import axios from 'src/utils/authAxios'
 import { REST_API_END_POINT } from 'src/constants/Defaultvalues'
 // import { uploadImgToFirebase } from 'src/firebase/Constant';
 import { storage } from 'src/firebase/Constant'
@@ -159,7 +159,10 @@ export default function AddSchoolForm({ isEdit, currentUser }) {
           return /[a-zA-Z]/.test(beforeAtSymbol)
         },
       ),
-    password: Yup.string().required('Password is required'),
+    // When editing, a blank password keeps the current one.
+    password: isEdit
+      ? Yup.string()
+      : Yup.string().required('Password is required'),
     hod:
       user_type === 1
         ? Yup.string()
@@ -221,7 +224,7 @@ export default function AddSchoolForm({ isEdit, currentUser }) {
       contactemail: isEdit ? data?.contact_email || '' : '',
       contactphone: isEdit ? data?.contact_phoneNumber || '' : '',
       contactdesignation: isEdit ? data?.contact_designation || '' : '',
-      password: isEdit ? data?.school_password || '' : '',
+      password: '',
       hod: isEdit ? data?.no_of_hod || '' : '',
       teacher: isEdit ? data?.no_of_teacher || '' : '',
       department: isEdit ? data?.no_of_dept || '' : '',

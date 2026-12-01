@@ -20,7 +20,7 @@ import { useRef, useState } from 'react';
 import { CloseRounded, ContactMail, Edit, Email, FlightTakeoff, Person, Phone } from '@material-ui/icons';
 import { useNavigate } from 'react-router';
 import { PATH_DASHBOARD } from 'src/routes/paths';
-import axios from 'axios';
+import axios from 'src/utils/authAxios';
 import { REST_API_END_POINT } from 'src/constants/Defaultvalues';
 import { useSnackbar } from 'notistack';
 import { setSchoolId } from '../../DynamicId/dynamicId';

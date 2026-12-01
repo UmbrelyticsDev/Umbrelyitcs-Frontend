@@ -19,7 +19,7 @@ import {
   Tooltip,
 } from '@material-ui/core'
 import { useSnackbar } from 'notistack'
-import axios from 'axios'
+import axios from 'src/utils/authAxios'
 import { REST_API_END_POINT } from 'src/constants/Defaultvalues'
 
 // Website-side Teaching Approach editor — kept in parity with the tool's modal.
