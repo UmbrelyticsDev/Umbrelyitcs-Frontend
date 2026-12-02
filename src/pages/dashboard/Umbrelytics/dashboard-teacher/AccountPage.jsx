@@ -19,7 +19,6 @@ import { Icon } from '@iconify/react'
 import personFill from '@iconify/icons-eva/person-fill'
 import emailFill from '@iconify/icons-eva/email-fill'
 import awardFill from '@iconify/icons-eva/award-fill'
-import calendarFill from '@iconify/icons-eva/calendar-fill'
 import homeFill from '@iconify/icons-eva/home-fill'
 import Page from '../../../../components/Page'
 import axios from 'axios'
@@ -38,7 +37,7 @@ const fmtDate = (d) => {
   }
 }
 
-const fmtMoney = (amount, currency = 'USD') =>
+const fmtMoney = (amount, currency = 'JMD') =>
   Number(amount) > 0
     ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(
         amount,
@@ -51,6 +50,8 @@ export default function AccountPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [data, setData] = useState(null)
+  const [acting, setActing] = useState(false)
+  const [actionError, setActionError] = useState('')
 
   const teacherId = user?.teacherId
 
@@ -78,13 +79,30 @@ export default function AccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const creditPct =
-    data?.credits?.allowance > 0
-      ? Math.min(
-          100,
-          Math.round((data.credits.used / data.credits.allowance) * 100),
-        )
-      : 0
+  // Start a checkout for Pro and send the user to the gateway's pay page.
+  const startCheckout = async () => {
+    try {
+      setActing(true)
+      setActionError('')
+      const token = localStorage.getItem('accessToken')
+      const res = await axios.post(
+        `${REST_API_END_POINT}billing/checkout`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      if (res.data?.checkoutUrl) {
+        window.location.href = res.data.checkoutUrl
+      } else {
+        setActionError(res.data?.error || 'Could not start checkout.')
+        setActing(false)
+      }
+    } catch (e) {
+      setActionError(e?.response?.data?.error || 'Could not start checkout.')
+      setActing(false)
+    }
+  }
+
+  const isPro = data?.plan?.code === 'pro'
 
   return (
     <Page title="Account | Umbrelytics">
@@ -92,7 +110,7 @@ export default function AccountPage() {
         <Box sx={{ mb: 4 }}>
           <Typography variant="h4">Account</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Your plan, credits, and billing
+            Your plan, usage, and billing
           </Typography>
         </Box>
 
@@ -150,11 +168,6 @@ export default function AccountPage() {
                       label="Account type"
                       value={`${data.account.type} — ${data.account.role}`}
                     />
-                    <InfoRow
-                      icon={calendarFill}
-                      label="Member since"
-                      value={fmtDate(data.account.memberSince)}
-                    />
                   </Stack>
                 </CardContent>
               </Card>
@@ -173,7 +186,7 @@ export default function AccountPage() {
                     <Typography variant="h6">Plan</Typography>
                     <Chip
                       label={data.plan.name || '—'}
-                      color="primary"
+                      color={isPro ? 'primary' : 'default'}
                       size="small"
                     />
                   </Stack>
@@ -191,12 +204,13 @@ export default function AccountPage() {
                       </Typography>
                     )}
                   </Typography>
-                  {!data.billing.billingEnabled && (
+
+                  {isPro && data.plan.expires && (
                     <Typography
                       variant="caption"
                       sx={{ color: 'text.secondary' }}
                     >
-                      Not billed yet — free during early access
+                      Pro until {fmtDate(data.plan.expires)}
                     </Typography>
                   )}
 
@@ -210,84 +224,47 @@ export default function AccountPage() {
                     </Alert>
                   )}
 
-                  {Array.isArray(data.plan.features) &&
-                    data.plan.features.length > 0 && (
-                      <Box sx={{ mt: 2 }}>
-                        {data.plan.features.map((f) => (
-                          <Stack
-                            key={f}
-                            direction="row"
-                            spacing={1}
-                            alignItems="center"
-                            sx={{ py: 0.4 }}
-                          >
-                            <Box
-                              sx={{
-                                width: 6,
-                                height: 6,
-                                borderRadius: '50%',
-                                bgcolor: 'primary.main',
-                              }}
-                            />
-                            <Typography variant="body2">{f}</Typography>
-                          </Stack>
-                        ))}
-                      </Box>
-                    )}
+                  {actionError && (
+                    <Alert severity="error" sx={{ mt: 2 }}>
+                      {actionError}
+                    </Alert>
+                  )}
 
-                  {/* Independent accounts manage their own plan; school teachers inherit it. */}
+                  {/* Independents manage their own plan; school teachers inherit it. */}
                   {!data.plan.inherited && (
                     <Button
-                      variant="outlined"
+                      variant={isPro ? 'outlined' : 'contained'}
                       fullWidth
-                      disabled
                       sx={{ mt: 3 }}
+                      disabled={acting}
+                      onClick={startCheckout}
                     >
-                      Upgrade plan (coming soon)
+                      {acting
+                        ? 'Starting…'
+                        : isPro
+                        ? `Renew Pro — ${fmtMoney(
+                            data.plan.proPrice,
+                            data.plan.currency,
+                          )}/mo`
+                        : `Upgrade to Pro — ${fmtMoney(
+                            data.plan.proPrice,
+                            data.plan.currency,
+                          )}/mo`}
                     </Button>
                   )}
                 </CardContent>
               </Card>
             </Grid>
 
-            {/* Credits */}
+            {/* Usage */}
             <Grid item xs={12} md={6}>
               <Card sx={{ height: '100%' }}>
                 <CardContent>
                   <Typography variant="h6" sx={{ mb: 2 }}>
-                    Monthly credits
+                    This month&apos;s usage
                   </Typography>
-
-                  <Stack
-                    direction="row"
-                    justifyContent="space-between"
-                    sx={{ mb: 1 }}
-                  >
-                    <Typography
-                      variant="body2"
-                      sx={{ color: 'text.secondary' }}
-                    >
-                      {data.credits.remaining} of {data.credits.allowance}{' '}
-                      remaining
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      {data.credits.used} used
-                    </Typography>
-                  </Stack>
-
-                  <LinearProgress
-                    variant="determinate"
-                    value={creditPct}
-                    sx={{ height: 10, borderRadius: 5 }}
-                  />
-
-                  <Typography
-                    variant="caption"
-                    sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}
-                  >
-                    Resets on {fmtDate(data.billing.nextChargeDate)}
-                  </Typography>
-
+                  <QuotaMeter {...data.quotas.lessonPlans} />
+                  <QuotaMeter {...data.quotas.imageDecks} />
                   {data.plan.inherited && (
                     <Typography
                       variant="caption"
@@ -297,7 +274,7 @@ export default function AccountPage() {
                         mt: 0.5,
                       }}
                     >
-                      Credits are shared across your school.
+                      Limits are set by your school.
                     </Typography>
                   )}
                 </CardContent>
@@ -319,17 +296,14 @@ export default function AccountPage() {
                     </Alert>
                   ) : (
                     <Grid container spacing={2}>
+                      <ReadRow label="Plan" value={data.plan.name} />
                       <ReadRow
                         label="Status"
                         value={titleCase(data.billing.status)}
                       />
                       <ReadRow
-                        label="Current period started"
-                        value={fmtDate(data.billing.currentPeriodStart)}
-                      />
-                      <ReadRow
-                        label="Next charge due"
-                        value={fmtDate(data.billing.nextChargeDate)}
+                        label="Renews on"
+                        value={isPro ? fmtDate(data.plan.expires) : '—'}
                       />
                       <ReadRow
                         label="Amount"
@@ -373,6 +347,33 @@ function InfoRow({ icon, label, value }) {
         <Typography variant="body2">{value || '—'}</Typography>
       </Box>
     </Stack>
+  )
+}
+
+function QuotaMeter({ label, used = 0, limit = 0, remaining = 0 }) {
+  const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0
+  return (
+    <Box sx={{ mb: 2.5 }}>
+      <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+          {label}
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {remaining} of {limit} left
+        </Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={pct}
+        sx={{ height: 10, borderRadius: 5 }}
+      />
+      <Typography
+        variant="caption"
+        sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
+      >
+        {used} used
+      </Typography>
+    </Box>
   )
 }
 
