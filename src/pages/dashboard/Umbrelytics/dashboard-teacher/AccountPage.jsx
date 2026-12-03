@@ -39,9 +39,7 @@ const fmtDate = (d) => {
 
 const fmtMoney = (amount, currency = 'JMD') =>
   Number(amount) > 0
-    ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(
-        amount,
-      )
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount)
     : 'Free'
 
 const titleCase = (s) => (s || '').replace(/\b\w/g, (c) => c.toUpperCase())
@@ -51,7 +49,9 @@ export default function AccountPage() {
   const [error, setError] = useState('')
   const [data, setData] = useState(null)
   const [acting, setActing] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const teacherId = user?.teacherId
 
@@ -79,15 +79,16 @@ export default function AccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Start a checkout for Pro and send the user to the gateway's pay page.
-  const startCheckout = async () => {
+  // Start a checkout for a given plan ('trial' | 'pro') and send the user to pay.
+  const startCheckout = async (plan) => {
     try {
       setActing(true)
       setActionError('')
+      setNotice('')
       const token = localStorage.getItem('accessToken')
       const res = await axios.post(
         `${REST_API_END_POINT}billing/checkout`,
-        {},
+        { plan },
         { headers: { Authorization: `Bearer ${token}` } },
       )
       if (res.data?.checkoutUrl) {
@@ -102,7 +103,38 @@ export default function AccountPage() {
     }
   }
 
-  const isPro = data?.plan?.code === 'pro'
+  // Cancel = turn off auto-renew (non-refundable; access kept until expiry).
+  const cancelPlan = async () => {
+    try {
+      setCancelling(true)
+      setActionError('')
+      setNotice('')
+      const token = localStorage.getItem('accessToken')
+      const res = await axios.post(
+        `${REST_API_END_POINT}billing/cancel`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      if (res.data?.status === 1) {
+        setData((d) => (d ? { ...d, plan: { ...d.plan, autoRenew: false } } : d))
+        setNotice('Auto-renew is off. You keep access until your plan expires.')
+      } else {
+        setActionError(res.data?.error || 'Could not cancel.')
+      }
+    } catch (e) {
+      setActionError(e?.response?.data?.error || 'Could not cancel.')
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  const planCode = data?.plan?.code
+  const isTrial = planCode === 'trial'
+  const isPro = planCode === 'pro'
+  const isPaid = isTrial || isPro
+  const autoRenew = !!data?.plan?.autoRenew
+  const proStr = data ? fmtMoney(data.plan.proPrice, data.plan.currency) : ''
+  const trialStr = data ? fmtMoney(data.plan.trialPrice, data.plan.currency) : ''
 
   return (
     <Page title="Account | Umbrelytics">
@@ -186,7 +218,7 @@ export default function AccountPage() {
                     <Typography variant="h6">Plan</Typography>
                     <Chip
                       label={data.plan.name || '—'}
-                      color={isPro ? 'primary' : 'default'}
+                      color={isPaid ? 'primary' : 'default'}
                       size="small"
                     />
                   </Stack>
@@ -200,18 +232,30 @@ export default function AccountPage() {
                         sx={{ color: 'text.secondary' }}
                       >
                         {' '}
-                        /month
+                        {isTrial ? '/ 7 days' : '/month'}
                       </Typography>
                     )}
                   </Typography>
 
-                  {isPro && data.plan.expires && (
+                  {isPaid && data.plan.expires && (
                     <Typography
                       variant="caption"
-                      sx={{ color: 'text.secondary' }}
+                      sx={{ color: 'text.secondary', display: 'block' }}
                     >
-                      Pro until {fmtDate(data.plan.expires)}
+                      {data.plan.name} until {fmtDate(data.plan.expires)}
                     </Typography>
+                  )}
+
+                  {isPaid && autoRenew && (
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                      {isTrial
+                        ? `Auto-renews to Pro at ${proStr}/month on ${fmtDate(
+                            data.plan.expires,
+                          )} unless you cancel.`
+                        : `Auto-renews at ${proStr}/month on ${fmtDate(
+                            data.plan.expires,
+                          )} unless you cancel.`}
+                    </Alert>
                   )}
 
                   {data.plan.inherited && data.school && (
@@ -229,28 +273,95 @@ export default function AccountPage() {
                       {actionError}
                     </Alert>
                   )}
+                  {notice && (
+                    <Alert severity="success" sx={{ mt: 2 }}>
+                      {notice}
+                    </Alert>
+                  )}
 
                   {/* Independents manage their own plan; school teachers inherit it. */}
                   {!data.plan.inherited && (
-                    <Button
-                      variant={isPro ? 'outlined' : 'contained'}
-                      fullWidth
-                      sx={{ mt: 3 }}
-                      disabled={acting}
-                      onClick={startCheckout}
-                    >
-                      {acting
-                        ? 'Starting…'
-                        : isPro
-                        ? `Renew Pro — ${fmtMoney(
-                            data.plan.proPrice,
-                            data.plan.currency,
-                          )}/mo`
-                        : `Upgrade to Pro — ${fmtMoney(
-                            data.plan.proPrice,
-                            data.plan.currency,
-                          )}/mo`}
-                    </Button>
+                    <Box sx={{ mt: 3 }}>
+                      {!isPaid && (
+                        <Stack spacing={1.5}>
+                          <Button
+                            variant="contained"
+                            fullWidth
+                            disabled={acting}
+                            onClick={() => startCheckout('pro')}
+                          >
+                            {acting ? 'Starting…' : `Upgrade to Pro — ${proStr}/mo`}
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            fullWidth
+                            disabled={acting}
+                            onClick={() => startCheckout('trial')}
+                          >
+                            {`Start 7-day trial — ${trialStr}`}
+                          </Button>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: 'text.secondary', textAlign: 'center' }}
+                          >
+                            The trial auto-renews to Pro at {proStr}/month after 7
+                            days. Cancel anytime.
+                          </Typography>
+                        </Stack>
+                      )}
+
+                      {isTrial && (
+                        <Button
+                          variant="contained"
+                          fullWidth
+                          disabled={acting}
+                          onClick={() => startCheckout('pro')}
+                        >
+                          {acting
+                            ? 'Starting…'
+                            : `Upgrade to Pro now — ${proStr}/mo`}
+                        </Button>
+                      )}
+
+                      {isPro && (
+                        <Button
+                          variant="outlined"
+                          fullWidth
+                          disabled={acting}
+                          onClick={() => startCheckout('pro')}
+                        >
+                          {acting ? 'Starting…' : `Renew Pro — ${proStr}/mo`}
+                        </Button>
+                      )}
+
+                      {/* Cancel (red) — directly below the subscribe button */}
+                      {isPaid && autoRenew && (
+                        <Button
+                          variant="outlined"
+                          color="error"
+                          fullWidth
+                          sx={{ mt: 1 }}
+                          disabled={cancelling}
+                          onClick={cancelPlan}
+                        >
+                          {cancelling ? 'Cancelling…' : 'Cancel plan'}
+                        </Button>
+                      )}
+                      {isPaid && !autoRenew && (
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: 'text.secondary',
+                            display: 'block',
+                            textAlign: 'center',
+                            mt: 1.5,
+                          }}
+                        >
+                          Auto-renew is off — access until{' '}
+                          {fmtDate(data.plan.expires)}.
+                        </Typography>
+                      )}
+                    </Box>
                   )}
                 </CardContent>
               </Card>
@@ -302,8 +413,8 @@ export default function AccountPage() {
                         value={titleCase(data.billing.status)}
                       />
                       <ReadRow
-                        label="Renews on"
-                        value={isPro ? fmtDate(data.plan.expires) : '—'}
+                        label={autoRenew ? 'Renews on' : 'Access until'}
+                        value={isPaid ? fmtDate(data.plan.expires) : '—'}
                       />
                       <ReadRow
                         label="Amount"
