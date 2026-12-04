@@ -36,6 +36,11 @@ export const PATH_PAGE = {
 
 export const PATH_DASHBOARD = {
   root: ROOTS_DASHBOARD,
+  // E-marking (Umbrelytics staff only)
+  marking: {
+    scripts: path(ROOTS_DASHBOARD, '/marking/scripts'),
+    keys: path(ROOTS_DASHBOARD, '/marking/keys'),
+  },
   general: {
     app: path(ROOTS_DASHBOARD, '/umbrelytics'),
     dashboardSchool: path(ROOTS_DASHBOARD, '/school-dashboard'),

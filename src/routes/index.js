@@ -122,6 +122,11 @@ export default function Router() {
         { path: 'teacher-timetable', element: <TeacherTimetable /> },
         { path: 'syllabuses', element: <Syllabuses /> },
         { path: 'action-research', element: <TeacherActionResearch /> },
+        // E-marking (staff only; each page checks the user type too)
+        { path: 'marking/scripts', element: <MarkingScripts /> },
+        { path: 'marking/scripts/:scriptId', element: <MarkingScriptViewer /> },
+        { path: 'marking/keys', element: <MarkingAnswerKeys /> },
+        { path: 'marking/keys/:paperId', element: <MarkingAnswerKeyReview /> },
         // { path: 'salary-tool', element: <SalaryTool /> },
         // { path: '/', element: <Navigate to="/dashboard/app" replace /> },
         // { path: 'app', element: <GeneralApp /> },
@@ -369,6 +374,18 @@ const VerifyCode = Loadable(
 )
 // Dashboard
 const GeneralApp = Loadable(lazy(() => import('../pages/dashboard/GeneralApp')))
+const MarkingScripts = Loadable(
+  lazy(() => import('../pages/dashboard/Umbrelytics/marking/ScriptsPage')),
+)
+const MarkingScriptViewer = Loadable(
+  lazy(() => import('../pages/dashboard/Umbrelytics/marking/ScriptViewerPage')),
+)
+const MarkingAnswerKeys = Loadable(
+  lazy(() => import('../pages/dashboard/Umbrelytics/marking/AnswerKeysPage')),
+)
+const MarkingAnswerKeyReview = Loadable(
+  lazy(() => import('../pages/dashboard/Umbrelytics/marking/AnswerKeyReviewPage')),
+)
 const DashboardUmbrelytics = Loadable(
   lazy(() => import('../pages/dashboard/Umbrelytics/dashboard/dashboard')),
 )

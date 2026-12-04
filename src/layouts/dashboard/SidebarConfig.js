@@ -8,6 +8,8 @@ import {
   School,
   AttachMoney,
   Bookmarks,
+  Description,
+  FactCheck,
 } from '@material-ui/icons'
 import { Stack } from '@material-ui/core'
 import { useEffect } from 'react'
@@ -58,6 +60,16 @@ const sidebarConfig = [
               title: 'Schools',
               path: PATH_DASHBOARD.general.schools,
               icon: <Home />,
+            },
+            {
+              title: 'E-Marking scripts',
+              path: PATH_DASHBOARD.marking.scripts,
+              icon: <Description />,
+            },
+            {
+              title: 'Answer keys',
+              path: PATH_DASHBOARD.marking.keys,
+              icon: <FactCheck />,
             },
           ]
         : []),
