@@ -84,6 +84,10 @@ export const approveKey = (paperId, keyVersion) =>
     .post(`${BASE}/keys/${encodeURIComponent(paperId)}/approve`, { key_version: keyVersion })
     .then(unwrap, fail)
 
+// Deletes a paper and its answer key; refused once scripts were uploaded with it.
+export const deleteKey = (paperId) =>
+  axios.delete(`${BASE}/keys/${encodeURIComponent(paperId)}`).then(unwrap, fail)
+
 export const INTAKE_ROUTES = {
   umbrelytics_scan: 'Umbrelytics',
   ministry_scan: 'Ministry',

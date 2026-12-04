@@ -29,7 +29,9 @@ import StaffOnly from './StaffOnly'
 
 const NO_FILTERS = {
   school: '',
+  region: '',
   parish: '',
+  subject: '',
   examination: '',
   paper: '',
   term: '',
@@ -115,6 +117,26 @@ export default function ScriptsPage() {
                   {(lists?.schools || []).map((s) => (
                     <MenuItem key={s.school_id} value={s.school_id}>
                       {s.school_name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <TextField select fullWidth size="small" label="Region" value={filters.region} onChange={set('region')}>
+                  <MenuItem value="">Any region</MenuItem>
+                  {(lists?.regions || []).map((r) => (
+                    <MenuItem key={r.region_id} value={r.region_id}>
+                      {r.region_name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <TextField select fullWidth size="small" label="Subject" value={filters.subject} onChange={set('subject')}>
+                  <MenuItem value="">Any subject</MenuItem>
+                  {(lists?.subjects || []).map((s) => (
+                    <MenuItem key={s.subject_id} value={s.subject_id}>
+                      {s.subject_name}
                     </MenuItem>
                   ))}
                 </TextField>

@@ -188,7 +188,13 @@ export default function ImportKeyDialog({ open, lists, onClose, onImported }) {
               </>
             )}
             <Grid item xs={6}>
-              <TextField fullWidth label="Subject" value={values.subject_id} onChange={set('subject_id')} helperText="e.g. ENG" />
+              <TextField select fullWidth label="Subject" value={values.subject_id} onChange={set('subject_id')}>
+                {((lists && lists.subjects) || []).map((s) => (
+                  <MenuItem key={s.subject_id} value={s.subject_id}>
+                    {s.subject_name}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Grid>
             <Grid item xs={6}>
               <TextField fullWidth label="Prepared by (teacher)" value={values.prepared_by} onChange={set('prepared_by')} helperText="Optional" />

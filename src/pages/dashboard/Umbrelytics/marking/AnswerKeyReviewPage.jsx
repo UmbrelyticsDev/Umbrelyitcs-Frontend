@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -20,11 +20,11 @@ import {
   TableRow,
   Typography,
 } from '@material-ui/core'
-import { CheckCircle } from '@material-ui/icons'
+import { CheckCircle, Delete } from '@material-ui/icons'
 import Page from 'src/components/Page'
 import HeaderBreadcrumbs from 'src/components/HeaderBreadcrumbs'
 import { PATH_DASHBOARD } from 'src/routes/paths'
-import { approveKey, getKey } from 'src/_apis_/marking'
+import { approveKey, deleteKey, getKey } from 'src/_apis_/marking'
 import { keyStatusChip, testCaption } from './UploadBatchModal'
 import StaffOnly from './StaffOnly'
 
@@ -47,6 +47,10 @@ export default function AnswerKeyReviewPage() {
   const [confirming, setConfirming] = useState(false)
   const [approving, setApproving] = useState(false)
   const [approveError, setApproveError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const navigate = useNavigate()
 
   const load = useCallback(
     () =>
@@ -74,6 +78,18 @@ export default function AnswerKeyReviewPage() {
     }
   }
 
+  const remove = async () => {
+    setRemoving(true)
+    setDeleteError('')
+    try {
+      await deleteKey(paperId)
+      navigate(PATH_DASHBOARD.marking.keys)
+    } catch (e) {
+      setDeleteError(e.message)
+      setRemoving(false)
+    }
+  }
+
   const paper = key?.paper
   return (
     <StaffOnly>
@@ -87,11 +103,25 @@ export default function AnswerKeyReviewPage() {
               { name: paperId },
             ]}
             action={
-              paper &&
-              paper.key_status === 'draft' && (
-                <Button variant="contained" startIcon={<CheckCircle />} onClick={() => setConfirming(true)}>
-                  Approve this key
-                </Button>
+              paper && (
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    color="error"
+                    variant="outlined"
+                    startIcon={<Delete />}
+                    onClick={() => {
+                      setDeleteError('')
+                      setDeleting(true)
+                    }}
+                  >
+                    Delete
+                  </Button>
+                  {paper.key_status === 'draft' && (
+                    <Button variant="contained" startIcon={<CheckCircle />} onClick={() => setConfirming(true)}>
+                      Approve this key
+                    </Button>
+                  )}
+                </Stack>
               )
             }
           />
@@ -189,6 +219,30 @@ export default function AnswerKeyReviewPage() {
               </Button>
               <Button variant="contained" onClick={approve} disabled={approving}>
                 Approve
+              </Button>
+            </DialogActions>
+          </Dialog>
+
+          <Dialog open={deleting} onClose={removing ? undefined : () => setDeleting(false)}>
+            <DialogTitle>Delete this answer key?</DialogTitle>
+            <DialogContent>
+              <Typography variant="body2">
+                This permanently deletes {paper?.paper_title} ({paperId}) and every version of its answer key. It
+                cannot be undone; you would have to import the spreadsheet again. Keys that scripts were uploaded with
+                cannot be deleted.
+              </Typography>
+              {deleteError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {deleteError}
+                </Alert>
+              )}
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setDeleting(false)} disabled={removing}>
+                Cancel
+              </Button>
+              <Button variant="contained" color="error" onClick={remove} disabled={removing}>
+                Delete
               </Button>
             </DialogActions>
           </Dialog>
