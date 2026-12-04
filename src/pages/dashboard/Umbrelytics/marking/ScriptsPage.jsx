@@ -24,13 +24,16 @@ import HeaderBreadcrumbs from 'src/components/HeaderBreadcrumbs'
 import Label from 'src/components/Label'
 import { PATH_DASHBOARD } from 'src/routes/paths'
 import { findScripts, getLists } from 'src/_apis_/marking'
-import UploadBatchModal from './UploadBatchModal'
+import UploadBatchModal, { testCaption } from './UploadBatchModal'
 import StaffOnly from './StaffOnly'
 
 const NO_FILTERS = {
   school: '',
+  parish: '',
+  examination: '',
   paper: '',
-  test: '',
+  term: '',
+  year: '',
   class_name: '',
   teacher: '',
   status: '',
@@ -117,6 +120,26 @@ export default function ScriptsPage() {
                 </TextField>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
+                <TextField select fullWidth size="small" label="Parish" value={filters.parish} onChange={set('parish')}>
+                  <MenuItem value="">Any parish</MenuItem>
+                  {(lists?.parishes || []).map((p) => (
+                    <MenuItem key={p} value={p}>
+                      {p}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <TextField select fullWidth size="small" label="Test" value={filters.examination} onChange={set('examination')}>
+                  <MenuItem value="">Any test</MenuItem>
+                  {(lists?.tests || []).map((t) => (
+                    <MenuItem key={t.examination_id} value={t.examination_id}>
+                      {t.test_name} · {testCaption(t)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
                 <TextField select fullWidth size="small" label="Paper" value={filters.paper} onChange={set('paper')}>
                   <MenuItem value="">Any paper</MenuItem>
                   {(lists?.papers || []).map((p) => (
@@ -126,10 +149,20 @@ export default function ScriptsPage() {
                   ))}
                 </TextField>
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField fullWidth size="small" label="Test name contains" value={filters.test} onChange={set('test')} />
+              <Grid item xs={6} sm={4} md={2}>
+                <TextField select fullWidth size="small" label="Term" value={filters.term} onChange={set('term')}>
+                  <MenuItem value="">Any term</MenuItem>
+                  {(lists?.terms || []).map((t) => (
+                    <MenuItem key={t} value={t}>
+                      {t}
+                    </MenuItem>
+                  ))}
+                </TextField>
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid item xs={6} sm={4} md={2}>
+                <TextField fullWidth size="small" type="number" label="Year" value={filters.year} onChange={set('year')} />
+              </Grid>
+              <Grid item xs={12} sm={4} md={2}>
                 <TextField select fullWidth size="small" label="Status" value={filters.status} onChange={set('status')}>
                   <MenuItem value="">Any status</MenuItem>
                   {(lists?.statuses || []).map((s) => (
@@ -228,10 +261,18 @@ export default function ScriptsPage() {
                             {row.batch_id}
                           </Typography>
                         </TableCell>
-                        <TableCell>{row.school_name}</TableCell>
+                        <TableCell>
+                          <Typography variant="body2">{row.school_name}</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {row.parish}
+                          </Typography>
+                        </TableCell>
                         <TableCell sx={{ maxWidth: 260 }}>
                           <Typography variant="body2" noWrap title={row.test_name}>
                             {row.test_name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {[row.term, row.year, row.subject_id].filter(Boolean).join(' · ')}
                           </Typography>
                         </TableCell>
                         <TableCell>{row.grade}</TableCell>

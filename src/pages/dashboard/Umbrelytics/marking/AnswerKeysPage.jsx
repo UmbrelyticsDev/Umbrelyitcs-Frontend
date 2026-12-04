@@ -19,20 +19,21 @@ import Page from 'src/components/Page'
 import HeaderBreadcrumbs from 'src/components/HeaderBreadcrumbs'
 import { PATH_DASHBOARD } from 'src/routes/paths'
 import { getLists } from 'src/_apis_/marking'
-import { keyStatusChip } from './UploadBatchModal'
+import { keyStatusChip, testCaption } from './UploadBatchModal'
 import ImportKeyDialog from './ImportKeyDialog'
 import StaffOnly from './StaffOnly'
 
 export default function AnswerKeysPage() {
   const navigate = useNavigate()
-  const [papers, setPapers] = useState(null)
+  const [lists, setLists] = useState(null)
+  const papers = lists && lists.papers
   const [error, setError] = useState('')
   const [importOpen, setImportOpen] = useState(false)
 
   const load = useCallback(
     () =>
       getLists().then(
-        ({ data }) => setPapers(data.papers),
+        ({ data }) => setLists(data),
         (e) => setError(e.message),
       ),
     [],
@@ -65,11 +66,12 @@ export default function AnswerKeysPage() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Paper</TableCell>
+                    <TableCell>Test</TableCell>
                     <TableCell>Subject</TableCell>
                     <TableCell>Grade</TableCell>
-                    <TableCell>Year</TableCell>
                     <TableCell align="right">Questions</TableCell>
                     <TableCell align="right">Marks</TableCell>
+                    <TableCell>Prepared by</TableCell>
                     <TableCell>Key</TableCell>
                     <TableCell>Approved by</TableCell>
                   </TableRow>
@@ -77,13 +79,13 @@ export default function AnswerKeysPage() {
                 <TableBody>
                   {papers === null ? (
                     <TableRow>
-                      <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                      <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
                         {!error && <CircularProgress size={28} />}
                       </TableCell>
                     </TableRow>
                   ) : papers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                      <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
                         <Typography color="text.secondary">No answer keys yet. Import one to get started.</Typography>
                       </TableCell>
                     </TableRow>
@@ -101,11 +103,17 @@ export default function AnswerKeysPage() {
                             {p.paper_id} · version {p.key_version || '-'}
                           </Typography>
                         </TableCell>
+                        <TableCell>
+                          <Typography variant="body2">{p.test_name}</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {testCaption(p)}
+                          </Typography>
+                        </TableCell>
                         <TableCell>{p.subject_id}</TableCell>
                         <TableCell>{p.grade}</TableCell>
-                        <TableCell>{p.year}</TableCell>
                         <TableCell align="right">{p.questions}</TableCell>
                         <TableCell align="right">{p.total_marks}</TableCell>
+                        <TableCell>{p.prepared_by || '-'}</TableCell>
                         <TableCell>{keyStatusChip(p)}</TableCell>
                         <TableCell>{p.approved_by || '-'}</TableCell>
                       </TableRow>
@@ -115,7 +123,7 @@ export default function AnswerKeysPage() {
               </Table>
             </TableContainer>
           </Card>
-          <ImportKeyDialog open={importOpen} onClose={() => setImportOpen(false)} onImported={load} />
+          <ImportKeyDialog open={importOpen} lists={lists} onClose={() => setImportOpen(false)} onImported={load} />
         </Container>
       </Page>
     </StaffOnly>

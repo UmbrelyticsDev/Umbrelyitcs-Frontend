@@ -64,7 +64,10 @@ export const uploadBatch = (details, files, onProgress) => {
     .then(unwrap, fail)
 }
 
-export const importKey = (details, file) => {
+// A test: { test_name, term, year, examination_type, school_id? }. Answers with the new test.
+export const addTest = (details) => axios.post(`${BASE}/tests`, details).then(unwrap, fail)
+
+export const importKey =(details, file) => {
   const form = new FormData()
   Object.entries(details).forEach(([key, value]) => form.append(key, value ?? ''))
   form.append('file', file, file.name)

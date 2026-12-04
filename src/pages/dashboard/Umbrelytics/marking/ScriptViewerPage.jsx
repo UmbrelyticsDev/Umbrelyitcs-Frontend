@@ -98,9 +98,11 @@ export default function ScriptViewerPage() {
                     <Typography variant="h6">{script.student_id}</Typography>
                     <Label color="info">{script.processing_status}</Label>
                   </Stack>
-                  <Detail label="School" value={`${script.school_name} (${script.region_name})`} />
+                  <Detail label="School" value={script.school_name} />
+                  <Detail label="Region / parish" value={[script.region_name, script.parish].filter(Boolean).join(' / ')} />
                   <Detail label="Test" value={script.test_name} />
-                  <Detail label="Paper" value={script.paper_title} />
+                  <Detail label="Term / year" value={[script.term, script.year].filter(Boolean).join(' ')} />
+                  <Detail label="Paper" value={`${script.paper_title}${script.subject_id ? ` (${script.subject_id})` : ''}`} />
                   <Detail label="Grade / class" value={[script.grade, script.class_name].filter(Boolean).join(' / ')} />
                   <Detail label="Teacher" value={script.teacher_name} />
                   <Detail label="Pages" value={script.page_count} />

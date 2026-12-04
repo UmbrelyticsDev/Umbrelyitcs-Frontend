@@ -25,7 +25,7 @@ import Page from 'src/components/Page'
 import HeaderBreadcrumbs from 'src/components/HeaderBreadcrumbs'
 import { PATH_DASHBOARD } from 'src/routes/paths'
 import { approveKey, getKey } from 'src/_apis_/marking'
-import { keyStatusChip } from './UploadBatchModal'
+import { keyStatusChip, testCaption } from './UploadBatchModal'
 import StaffOnly from './StaffOnly'
 
 const Guidance = ({ label, text }) =>
@@ -106,6 +106,13 @@ export default function AnswerKeyReviewPage() {
               <Card sx={{ p: 2, mb: 3 }}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems={{ sm: 'center' }}>
                   {keyStatusChip(paper)}
+                  <Typography variant="body2">
+                    {paper.test_name} · {testCaption(paper)}
+                  </Typography>
+                  <Typography variant="body2">
+                    {paper.subject_id}, grade {paper.grade}
+                  </Typography>
+                  {paper.prepared_by && <Typography variant="body2">Prepared by {paper.prepared_by}</Typography>}
                   <Typography variant="body2">Version {paper.key_version}</Typography>
                   <Typography variant="body2">{paper.questions} questions</Typography>
                   <Typography variant="body2">{paper.total_marks} marks</Typography>

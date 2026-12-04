@@ -3,7 +3,6 @@ import PropTypes from 'prop-types'
 import { useDropzone } from 'react-dropzone'
 import {
   Alert,
-  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -33,7 +32,6 @@ import { INTAKE_ROUTES, uploadBatch } from 'src/_apis_/marking'
 const EMPTY = {
   school_id: '',
   paper_id: '',
-  test_name: '',
   class_name: '',
   teacher_name: '',
   intake_route: 'umbrelytics_scan',
@@ -50,6 +48,12 @@ export const keyStatusChip = (paper) =>
     <Label>No key</Label>
   )
 
+// "Term 3 2026 · Guy's Hill High School" for a test, or for a paper/script carrying its test's details.
+export const testCaption = (t) =>
+  [[t.term, t.year].filter(Boolean).join(' '), t.test_school_name || (t.term ? 'All schools' : '')]
+    .filter(Boolean)
+    .join(' · ')
+
 const sizeText = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
 // Upload a batch of scripts. The details apply to every file in the batch.
@@ -57,7 +61,6 @@ const sizeText = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
   const [values, setValues] = useState(EMPTY)
   const [files, setFiles] = useState([])
-  const [testNameTouched, setTestNameTouched] = useState(false)
   const [sending, setSending] = useState(false)
   const [progress, setProgress] = useState(0)
   const [problems, setProblems] = useState([])
@@ -68,7 +71,6 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
     if (open) {
       setValues(EMPTY)
       setFiles([])
-      setTestNameTouched(false)
       setProblems([])
       setWarnings([])
       setResult(null)
@@ -78,17 +80,10 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
 
   const papers = lists?.papers || []
   const paper = papers.find((p) => p.paper_id === values.paper_id)
+  const school = (lists?.schools || []).find((s) => s.school_id === values.school_id)
+  // A paper of one school's own test only takes that school's scripts (the engine refuses the rest).
+  const wrongSchool = paper && school && paper.test_school_id && paper.test_school_id !== school.school_id
   const set = (name) => (event) => setValues((v) => ({ ...v, [name]: event.target.value }))
-
-  // Choosing a paper suggests its title as the test name, until the uploader types their own.
-  const choosePaper = (event) => {
-    const chosen = papers.find((p) => p.paper_id === event.target.value)
-    setValues((v) => ({
-      ...v,
-      paper_id: event.target.value,
-      test_name: testNameTouched ? v.test_name : chosen?.paper_title || '',
-    }))
-  }
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: 'application/pdf,.pdf',
@@ -105,13 +100,13 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
     const list = []
     if (!values.school_id) list.push('school')
     if (!values.paper_id) list.push('paper / answer key')
-    if (!values.test_name.trim()) list.push('test name')
     if (!values.class_name.trim()) list.push('class')
     if (!values.teacher_name.trim()) list.push('teacher name')
     if (!(Number(values.expected_scripts) > 0)) list.push('number of scripts')
     if (!files.length) list.push('at least one PDF')
+    if (wrongSchool) list.push("a school matching the paper's test")
     return list
-  }, [values, files])
+  }, [values, files, wrongSchool])
 
   const countMismatch =
     files.length > 0 && Number(values.expected_scripts) > 0 && Number(values.expected_scripts) !== files.length
@@ -187,6 +182,11 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
                   </MenuItem>
                 ))}
               </TextField>
+              {school && (
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5, ml: 1.5 }}>
+                  {school.region_name} · {school.parish}
+                </Typography>
+              )}
             </Grid>
             <Grid item xs={12} md={6}>
               <TextField
@@ -194,8 +194,12 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
                 fullWidth
                 label="Paper / answer key"
                 value={values.paper_id}
-                onChange={choosePaper}
-                helperText="The paper decides which answer key the scripts are marked with"
+                onChange={set('paper_id')}
+                helperText={
+                  paper
+                    ? `${paper.test_name} · ${testCaption(paper)} · ${paper.subject_id}, grade ${paper.grade}`
+                    : 'Decides the answer key, test, term, year, subject and grade'
+                }
               >
                 {papers.map((p) => (
                   <MenuItem key={p.paper_id} value={p.paper_id}>
@@ -205,7 +209,7 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
                           {p.paper_title}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {p.paper_id} · {p.total_marks} marks · {p.questions} questions
+                          {p.paper_id} · {p.test_name} · {testCaption(p)}
                         </Typography>
                       </Box>
                       {keyStatusChip(p)}
@@ -222,24 +226,18 @@ export default function UploadBatchModal({ open, onClose, onUploaded, lists }) {
                 </Alert>
               </Grid>
             )}
-            <Grid item xs={12} md={6}>
-              <Autocomplete
-                freeSolo
-                options={lists?.test_names || []}
-                inputValue={values.test_name}
-                onInputChange={(event, value, reason) => {
-                  if (reason === 'input') setTestNameTouched(true)
-                  if (reason !== 'reset' || value) setValues((v) => ({ ...v, test_name: value }))
-                }}
-                renderInput={(params) => (
-                  <TextField {...params} label="Test name" helperText="Used to group scripts, e.g. End of Year Exam 2026" />
-                )}
-              />
-            </Grid>
-            <Grid item xs={6} md={3}>
+            {wrongSchool && (
+              <Grid item xs={12}>
+                <Alert severity="error">
+                  This paper belongs to {paper.test_school_name}'s own test, so only {paper.test_school_name}'s scripts can
+                  be uploaded with it.
+                </Alert>
+              </Grid>
+            )}
+            <Grid item xs={6} md={6}>
               <TextField fullWidth label="Class" value={values.class_name} onChange={set('class_name')} helperText="e.g. 7G1" />
             </Grid>
-            <Grid item xs={6} md={3}>
+            <Grid item xs={6} md={6}>
               <TextField select fullWidth label="Scanned by" value={values.intake_route} onChange={set('intake_route')}>
                 {(lists?.intake_routes || Object.keys(INTAKE_ROUTES)).map((r) => (
                   <MenuItem key={r} value={r}>
